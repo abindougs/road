@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4 align-items-center">
+    <div class="col-md-8">
+        <h2 class="mb-1">Apriori Rule Mining</h2>
+        <p class="text-muted mb-0">Discover frequent patterns and hidden association rules among complex accident conditions.</p>
+    </div>
+    <div class="col-md-4 text-end">
+        <button class="btn btn-outline-primary shadow-sm bg-white"><i class="fas fa-sync-alt me-2"></i>Re-run Algorithm</button>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0 rounded-4 overflow-hidden">
+    <div class="card-header bg-white p-4 border-bottom d-flex justify-content-between align-items-center">
+        <h5 class="mb-0 fw-bold"><i class="fas fa-list-ul text-primary me-2"></i> Discovered Patterns</h5>
+        <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill border border-primary border-opacity-25">{{ rules|length }} Rules Found</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4 py-3 text-muted text-uppercase" style="font-size: 0.85rem; width: 5%;">#</th>
+                    <th class="py-3 text-muted text-uppercase" style="font-size: 0.85rem; width: 50%;">Association Rule (Antecedent &rarr; Consequent)</th>
+                    <th class="py-3 text-muted text-uppercase" style="font-size: 0.85rem; width: 30%;">Confidence Score</th>
+                    <th class="py-3 text-muted text-uppercase text-center" style="font-size: 0.85rem; width: 15%;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for rule in rules %}
+                <tr>
+                    <td class="ps-4 fw-bold text-secondary">{{ loop.index }}</td>
+                    <td>
+                        <div class="p-2 bg-light rounded d-inline-block fw-semibold text-dark border">
+                            {{ rule.rule }}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <span class="me-3 fw-bold">{{ rule.confidence }}</span>
+                            <div class="progress w-100 bg-secondary bg-opacity-10" style="height: 8px;">
+                                <div class="progress-bar bg-primary" role="progressbar" style="width: {{ rule.confidence }}"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="text-center">
+                        <button class="btn btn-sm btn-light text-primary border shadow-sm rounded-pill px-3">View Details</button>
+                    </td>
+                </tr>
+                {% endfor %}
+                {% if not rules %}
+                <tr>
+                    <td colspan="4" class="text-center py-5 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3 text-light"></i>
+                        <p class="mb-0">No rules generated yet. Upload data to mine rules.</p>
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card dash-card p-5 border-0 shadow-sm rounded-4 mt-3">
+            
+            {% if not result %}
+            <div class="text-center mb-5">
+                <div class="d-inline-flex bg-primary bg-opacity-10 p-4 rounded-circle mb-3">
+                    <i class="fas fa-brain fa-2x text-primary"></i>
+                </div>
+                <h2 class="fw-bold text-dark">Risk Prediction Engine</h2>
+                <p class="text-muted fs-6 px-4 mt-2">Enter the current environmental and traffic conditions to predict the likelihood of an accident using our Machine Learning model.</p>
+            </div>
+
+            <form action="{{ url_for('prediction') }}" method="POST">
+                <div class="row g-4 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-secondary">Weather Condition</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-white border-end-0 text-primary"><i class="fas fa-cloud-sun"></i></span>
+                            <select class="form-select border-start-0 py-3 bg-light" name="weather_condition" required>
+                                <option value="" selected disabled>Select weather...</option>
+                                <option value="1">Clear</option>
+                                <option value="2">Rain</option>
+                                <option value="3">Snow</option>
+                                <option value="4">Fog</option>
+                                <option value="5">Severe Storm</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-secondary">Road Type</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-white border-end-0 text-primary"><i class="fas fa-road"></i></span>
+                            <select class="form-select border-start-0 py-3 bg-light" name="road_type" required>
+                                <option value="" selected disabled>Select road type...</option>
+                                <option value="1">Highway</option>
+                                <option value="2">Urban Street</option>
+                                <option value="3">Rural Road</option>
+                                <option value="4">Dirt Track</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-5">
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-secondary">Time of Day</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-white border-end-0 text-primary"><i class="fas fa-clock"></i></span>
+                            <select class="form-select border-start-0 py-3 bg-light" name="time_of_day" required>
+                                <option value="" selected disabled>Select time...</option>
+                                <option value="1">Morning Rush</option>
+                                <option value="2">Mid-Day</option>
+                                <option value="3">Evening Rush</option>
+                                <option value="4">Night</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-secondary">Vehicle Type</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-white border-end-0 text-primary"><i class="fas fa-car"></i></span>
+                            <select class="form-select border-start-0 py-3 bg-light" name="vehicle_type" required>
+                                <option value="" selected disabled>Select vehicle...</option>
+                                <option value="1">Car</option>
+                                <option value="2">Motorcycle</option>
+                                <option value="3">Truck</option>
+                                <option value="4">Bus</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-bold text-secondary">Traffic Density</label>
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-white border-end-0 text-primary"><i class="fas fa-traffic-light"></i></span>
+                            <select class="form-select border-start-0 py-3 bg-light" name="traffic_density" required>
+                                <option value="" selected disabled>Select density...</option>
+                                <option value="1">Low</option>
+                                <option value="2">Medium</option>
+                                <option value="3">High</option>
+                                <option value="4">Bumper to Bumper</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid mt-2">
+                    <button type="submit" class="btn btn-primary btn-lg rounded-pill fw-bold shadow py-3 transition-all" style="letter-spacing: 1px;">
+                        <i class="fas fa-bolt me-2"></i> PREDICT RISK LEVEL
+                    </button>
+                </div>
+            </form>
+            
+            {% else %}
+            <!-- Result Display -->
+            <div class="text-center py-5">
+                <div class="mb-5">
+                    <h5 class="text-uppercase text-muted fw-bold mb-4" style="letter-spacing: 2px;">Analysis Complete</h5>
+                    
+                    {% if result == 'HIGH RISK' %}
+                        <div class="d-inline-flex bg-danger bg-opacity-10 p-5 rounded-circle mb-4 position-relative" style="box-shadow: 0 0 0 20px rgba(220, 53, 69, 0.05);">
+                            <div class="position-absolute top-0 start-100 translate-middle badge border border-light rounded-circle bg-danger p-2"><span class="visually-hidden">Alert</span></div>
+                            <i class="fas fa-exclamation-triangle fa-5x text-danger"></i>
+                        </div>
+                        <h1 class="display-3 fw-bold text-danger mt-3">{{ result }}</h1>
+                        <p class="fs-4 text-secondary mt-4 w-75 mx-auto">The model predicts a <strong class="text-danger">high probability</strong> of an accident under these conditions. Extreme caution is advised.</p>
+                    {% else %}
+                        <div class="d-inline-flex bg-success bg-opacity-10 p-5 rounded-circle mb-4 position-relative" style="box-shadow: 0 0 0 20px rgba(25, 135, 84, 0.05);">
+                            <div class="position-absolute top-0 start-100 translate-middle badge border border-light rounded-circle bg-success p-2"><span class="visually-hidden">Safe</span></div>
+                            <i class="fas fa-shield-check fa-5x text-success"></i>
+                        </div>
+                        <h1 class="display-3 fw-bold text-success mt-3">{{ result }}</h1>
+                        <p class="fs-4 text-secondary mt-4 w-75 mx-auto">The model predicts a <strong class="text-success">low probability</strong> of an accident. Conditions are relatively safe.</p>
+                    {% endif %}
+                </div>
+                
+                <hr class="text-muted border-opacity-25 my-5">
+                
+                <a href="{{ url_for('prediction') }}" class="btn btn-outline-dark btn-lg rounded-pill px-5 py-3 fw-bold shadow-sm transition-all">
+                    <i class="fas fa-redo-alt me-2"></i> MAKE ANOTHER PREDICTION
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
