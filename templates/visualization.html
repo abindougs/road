@@ -1,10 +1,29 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex justify-content-between align-items-center mb-3">
     <h3 class="fw-bold text-dark mb-0">Analytics & Visualization</h3>
-    <button class="btn btn-outline-primary shadow-sm bg-white"><i class="fas fa-filter me-2"></i>Filter Data</button>
+    <button class="btn btn-outline-primary shadow-sm bg-white rounded-pill px-4" data-bs-toggle="modal" data-bs-target="#filterModal">
+        <i class="fas fa-filter me-2"></i>Filter Data
+    </button>
 </div>
+
+<!-- Active Filters Display -->
+{% if active_filters and (active_filters.weather != 'All' or active_filters.road_type != 'All' or active_filters.severity != 'All') %}
+<div class="d-flex gap-2 mb-4 align-items-center flex-wrap">
+    <span class="text-muted fw-semibold me-1">Active Filters:</span>
+    {% if active_filters.weather != 'All' %}
+    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill"><i class="fas fa-cloud me-1"></i>Weather: {{ active_filters.weather }}</span>
+    {% endif %}
+    {% if active_filters.road_type != 'All' %}
+    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill"><i class="fas fa-road me-1"></i>Road Type: {{ active_filters.road_type }}</span>
+    {% endif %}
+    {% if active_filters.severity != 'All' %}
+    <span class="badge bg-primary bg-opacity-10 text-primary px-3 py-2 rounded-pill"><i class="fas fa-exclamation-triangle me-1"></i>Severity: {{ active_filters.severity }}</span>
+    {% endif %}
+    <a href="{{ url_for('visualization') }}" class="btn btn-sm btn-link text-danger text-decoration-none fw-bold ms-2 p-0"><i class="fas fa-times me-1"></i>Clear All</a>
+</div>
+{% endif %}
 
 <!-- Raw data injection from backend -->
 <script>
@@ -171,4 +190,70 @@
         }
     });
 </script>
+
+<!-- Filter Modal -->
+<div class="modal fade" id="filterModal" tabindex="-1" aria-labelledby="filterModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-dark text-white p-4">
+                <h5 class="modal-title fw-bold" id="filterModalLabel"><i class="fas fa-filter me-2 text-primary"></i>Filter Accident Data</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('visualization') }}" method="GET">
+                <div class="modal-body p-4">
+                    <!-- Weather Filter -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-secondary">Weather Condition</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-cloud text-muted"></i></span>
+                            <select class="form-select bg-light" name="weather">
+                                <option value="All" {% if active_filters.weather == 'All' %}selected{% endif %}>All Weather Conditions</option>
+                                <option value="Clear" {% if active_filters.weather == 'Clear' %}selected{% endif %}>Clear</option>
+                                <option value="Rain" {% if active_filters.weather == 'Rain' %}selected{% endif %}>Rain</option>
+                                <option value="Snow" {% if active_filters.weather == 'Snow' %}selected{% endif %}>Snow</option>
+                                <option value="Fog" {% if active_filters.weather == 'Fog' %}selected{% endif %}>Fog</option>
+                                <option value="Severe Storm" {% if active_filters.weather == 'Severe Storm' %}selected{% endif %}>Severe Storm</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Road Type Filter -->
+                    <div class="mb-4">
+                        <label class="form-label fw-bold text-secondary">Road Type</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-road text-muted"></i></span>
+                            <select class="form-select bg-light" name="road_type">
+                                <option value="All" {% if active_filters.road_type == 'All' %}selected{% endif %}>All Road Types</option>
+                                <option value="Highway" {% if active_filters.road_type == 'Highway' %}selected{% endif %}>Highway</option>
+                                <option value="Urban Street" {% if active_filters.road_type == 'Urban Street' %}selected{% endif %}>Urban Street</option>
+                                <option value="Rural Road" {% if active_filters.road_type == 'Rural Road' %}selected{% endif %}>Rural Road</option>
+                                <option value="Intersection" {% if active_filters.road_type == 'Intersection' %}selected{% endif %}>Intersection</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- Severity Filter -->
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-secondary">Severity Risk Level</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fas fa-exclamation-triangle text-muted"></i></span>
+                            <select class="form-select bg-light" name="severity">
+                                <option value="All" {% if active_filters.severity == 'All' %}selected{% endif %}>All Severity Levels</option>
+                                <option value="Low" {% if active_filters.severity == 'Low' %}selected{% endif %}>Low Risk</option>
+                                <option value="High" {% if active_filters.severity == 'High' %}selected{% endif %}>High Risk</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-4 pt-0 justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancel</button>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('visualization') }}" class="btn btn-light rounded-pill px-4">Reset</a>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow">Apply Filters</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}

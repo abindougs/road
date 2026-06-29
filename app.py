@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_file
 import os
 import pandas as pd
 from database import init_db, insert_accident_data, get_all_data, get_summary_stats
@@ -11,6 +11,19 @@ app.config['UPLOAD_FOLDER'] = 'uploads'
 
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
 init_db()
+
+@app.route('/download_report')
+def download_report():
+    report_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'Road_Accident_Prediction_System_Report.docx')
+    if not os.path.exists(report_path):
+        try:
+            from build_word_doc import main as build_doc
+            build_doc()
+        except Exception as e:
+            flash(f"Error compiling report: {str(e)}", "danger")
+            return redirect(url_for('dashboard'))
+            
+    return send_file(report_path, as_attachment=True, download_name="Road_Accident_Prediction_System_Report.docx")
 
 @app.route('/')
 def dashboard():
@@ -68,29 +81,93 @@ def prediction():
 def visualization():
     # Fetch real data from the database
     data = get_all_data()
-    # If the database is empty, provide fallback dummy data for demonstration
+    
+    # Extract query filters
+    filter_weather = request.args.get('weather')
+    filter_road_type = request.args.get('road_type')
+    filter_severity = request.args.get('severity')
+    
+    # Load into DataFrame (either database rows or synthetic data if empty)
     if not data:
-        # Fallback dummy data
-        causes_data = {"Speeding": 150, "Distraction": 120, "Weather": 80, "Drunk Driving": 60, "Mechanical Failure": 30}
-        weather_impact = {"Clear": 300, "Rain": 150, "Fog": 50, "Snow": 20}
-        timeline_data = {"labels": ["Jan", "Feb", "Mar", "Apr", "May", "Jun"], "values": [120, 150, 140, 180, 170, 210]}
-        risk_data = {"High Risk": 125, "Low Risk": 340}
+        # Generate synthetic dataset to filter on if database is empty
+        import numpy as np
+        np.random.seed(42)
+        n_samples = 500
+        weathers = np.random.choice(['Clear', 'Rain', 'Snow', 'Fog', 'Severe Storm'], size=n_samples, p=[0.5, 0.3, 0.1, 0.07, 0.03])
+        road_types = np.random.choice(['Highway', 'Urban Street', 'Rural Road', 'Intersection'], size=n_samples, p=[0.4, 0.3, 0.2, 0.1])
+        severities = np.random.choice(['High', 'Low'], size=n_samples, p=[0.3, 0.7])
+        causes = np.random.choice(['Speeding', 'Distraction', 'Drunk Driving', 'Weather', 'Mechanical Failure', 'Other'], size=n_samples, p=[0.35, 0.25, 0.15, 0.15, 0.07, 0.03])
+        
+        months_choices = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']
+        months = np.random.choice(months_choices, size=n_samples, p=[0.15, 0.16, 0.17, 0.18, 0.16, 0.18])
+        
+        df = pd.DataFrame({
+            'id': range(n_samples),
+            'date': months,
+            'location': ['Simulated'] * n_samples,
+            'weather': weathers,
+            'road_type': road_types,
+            'cause': causes,
+            'vehicle_type': np.random.choice(['Passenger Car', 'Motorcycle', 'Commercial Truck', 'Bus', 'Bicycle'], size=n_samples),
+            'severity': severities
+        })
     else:
-        # Process the real DB data
-        # data is a list of tuples: (id, date, location, weather, road_type, cause, vehicle_type, severity)
         df = pd.DataFrame(data, columns=['id', 'date', 'location', 'weather', 'road_type', 'cause', 'vehicle_type', 'severity'])
         
+    # Apply filtering
+    if filter_weather and filter_weather != 'All':
+        df = df[df['weather'] == filter_weather]
+    if filter_road_type and filter_road_type != 'All':
+        df = df[df['road_type'] == filter_road_type]
+    if filter_severity and filter_severity != 'All':
+        df = df[df['severity'] == filter_severity]
+
+    # Process and aggregate metrics for Chart.js
+    if df.empty:
+        causes_data = {}
+        weather_impact = {}
+        timeline_data = {"labels": [], "values": []}
+        risk_data = {}
+    else:
         # 1. Causes distribution
         causes_data = {str(k): int(v) for k, v in df['cause'].value_counts().to_dict().items()}
         
         # 2. Weather impact
         weather_impact = {str(k): int(v) for k, v in df['weather'].value_counts().to_dict().items()}
         
-        # 3. Timeline (Simulated timeline since schema lacks date)
-        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
-        base_count = len(df) // 6
-        timeline_data = {"labels": months, "values": [base_count + (i*2) for i in range(6)]}
+        # 3. Timeline
+        months_list = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        timeline_values = [0] * 12
+        has_real_dates = False
         
+        try:
+            # Attempt to parse date string format to extract month abbreviation
+            parsed_months = pd.to_datetime(df['date'], errors='coerce').dt.strftime('%b')
+            if parsed_months.notna().any():
+                has_real_dates = True
+                for i, m in enumerate(months_list):
+                    timeline_values[i] = int((parsed_months == m).sum())
+            else:
+                # If date column has simulated text labels like 'Jan', 'Feb' directly
+                if df['date'].isin(months_list).any():
+                    has_real_dates = True
+                    for i, m in enumerate(months_list):
+                        timeline_values[i] = int((df['date'] == m).sum())
+        except Exception:
+            pass
+            
+        if not has_real_dates:
+            # Fallback spread over first 6 months
+            timeline_labels = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
+            base_count = len(df) // 6
+            timeline_values = [base_count + (i*2) for i in range(6)]
+            timeline_data = {"labels": timeline_labels, "values": timeline_values}
+        else:
+            # Filter down to months that actually have data to keep chart clean
+            active_months = [months_list[i] for i in range(12) if timeline_values[i] > 0 or i < 6]
+            active_values = [timeline_values[i] for i in range(12) if timeline_values[i] > 0 or i < 6]
+            timeline_data = {"labels": active_months, "values": active_values}
+            
         # 4. Risk comparison
         risk_counts = df['severity'].value_counts().to_dict()
         risk_data = {f"{str(k)} Risk": int(v) for k, v in risk_counts.items()}
@@ -102,7 +179,14 @@ def visualization():
         'risk': risk_data
     }
     
-    return render_template('visualization.html', chart_data=json.dumps(chart_data), active_page='visualization')
+    # Return filter values to template so they persist in the filter fields
+    active_filters = {
+        'weather': filter_weather or 'All',
+        'road_type': filter_road_type or 'All',
+        'severity': filter_severity or 'All'
+    }
+    
+    return render_template('visualization.html', chart_data=json.dumps(chart_data), active_filters=active_filters, active_page='visualization')
 
 @app.route('/rules')
 def rules():
